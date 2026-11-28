@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo de Empleabilidad - Entregable Semana 3</title>
+    
+    <!-- Tailwind CSS para estilos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- html2pdf para generación del PDF final -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        uvm: {
+                            red: '#C8102E',
+                            darkred: '#9A0A22',
+                            gray: '#4B5563',
+                            darkgray: '#374151',
+                            lightred: '#FEF2F2',
+                            lightgray: '#F3F4F6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        .custom-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f1f1;
+        }
+
+        /* Formato A4 Vertical (Portrait) */
+        .page-a4 {
+            width: 210mm; 
+            min-height: 297mm; 
+            background: white;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .form-section {
+            transition: all 0.3s ease-in-out;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px #C8102E;
+            border-color: #C8102E;
+        }
+
+        input:disabled, select:disabled, textarea:disabled, button:disabled {
+            background-color: #f3f4f6 !important;
+            cursor: not-allowed !important;
+            opacity: 0.6;
+        }
+
+        .upload-card-disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            cursor: not-allowed;
+            background-color: #f9fafb !important;
+            border-color: #e5e7eb !important;
+        }
+
+        .pdf-export-mode {
+            box-shadow: none !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+        }
+
+        /* Clase para emular el tamaño 25x25 proporcional en pantalla */
+        .box-25x25 {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 280px; 
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 h-screen flex flex-col font-sans text-gray-800 overflow-hidden">
+
+    <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4 flex justify-between items-center z-10 shrink-0 gap-6 flex-wrap">
+        <div class="flex items-center gap-4">
+            <div class="bg-uvm-red p-3 rounded-lg shrink-0">
+                <i data-lucide="file-text" class="text-white w-6 h-6"></i>
+            </div>
+            <div class="max-w-4xl">
+                <h1 class="text-xl font-bold text-gray-800 tracking-tight mb-1">Módulo de Empleabilidad - Entregable Semana 3</h1>
+                <p class="text-xs text-gray-600 leading-relaxed text-justify font-normal">
+                    Como parte de tu preparación para la etapa profesional, deberás postularte a una vacante dentro del sistema de bolsa de trabajo, con ayuda de la IA identificarás la brecha de tu perfil profesional con el mercado, así como tu riesgo de desempleo y comparación con contemporáneos; por último, deberás actualizar tus datos y responder la encuesta de certificaciones.
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+            <button id="btn-example" class="flex items-center gap-2 px-4 py-2 text-white bg-uvm-gray hover:bg-uvm-darkgray rounded-lg transition-colors font-medium shadow-sm">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                Llenar Ejemplo
+            </button>
+            <button id="btn-clear" class="flex items-center gap-2 px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-medium border border-gray-300">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                Limpiar Datos
+            </button>
+            <button id="btn-download" class="flex items-center gap-2 px-5 py-2 text-white bg-uvm-red hover:bg-uvm-darkred rounded-lg transition-colors font-medium shadow-md">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Descargar PDF</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- Form Panel -->
+        <section class="w-full md:w-[45%] lg:w-[40%] bg-white overflow-y-auto border-r border-gray-200 relative z-0">
+            <div class="p-6 space-y-8 pb-32">
+                
+                <div class="form-section bg-gray-50 border-l-4 border-uvm-red rounded-r-lg p-5 shadow-sm">
+                    <h2 class="text-uvm-red font-bold uppercase text-xs tracking-wider mb-4 flex items-center gap-2">
+                        <i data-lucide="user" class="w-4 h-4"></i> Datos del Alumno
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Nombre(s)</label>
+                            <input type="text" id="in-name" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm transition-all" placeholder="Ej. Juan">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Apellidos</label>
+                            <input type="text" id="in-lastname" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm transition-all" placeholder="Ej. Pérez López">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">No. de Matrícula</label>
+                            <input type="text" id="in-id" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm transition-all" placeholder="Ej. 12345678">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Área de la carrera</label>
+                            <select id="in-area" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm transition-all text-gray-700">
+                                <option value="" disabled selected>Selecciona un área</option>
+                                <option value="Ciencias de la Salud">Ciencias de la Salud</option>
+                                <option value="Ciencias Sociales">Ciencias Sociales</option>
+                                <option value="Diseño, Arte y Arquitectura">Diseño, Arte y Arquitectura</option>
+                                <option value="Hospitalidad, Turismo y Gastronomía">Hospitalidad, Turismo y Gastronomía</option>
+                                <option value="Ingenierías">Ingenierías</option>
+                                <option value="Negocios">Negocios</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Carrera</label>
+                            <div class="relative" id="carrera-dropdown-container">
+                                <button type="button" id="btn-major-select" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm transition-all text-left flex justify-between items-center text-gray-400 cursor-not-allowed" disabled>
+                                    <span id="selected-major-label" class="truncate">Primero selecciona un área</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0 text-gray-400 ml-1"></i>
+                                </button>
+                                <input type="hidden" id="in-major" value="">
+                                
+                                <div id="major-options-menu" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-xl z-50 max-h-64 flex flex-col p-1">
+                                    <div class="p-1 border-b border-gray-100">
+                                        <input type="text" id="major-search-input" placeholder="🔍 Buscar carrera..." class="w-full px-2 py-1.5 text-xs border border-gray-300 rounded bg-gray-50 focus:bg-white text-gray-800 focus:outline-none focus:border-uvm-red">
+                                    </div>
+                                    <div id="major-options-list" class="overflow-y-auto custom-scrollbar max-h-48 space-y-0.5 p-1">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Campus</label>
+                            <select id="in-campus" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm transition-all text-gray-700">
+                                <option value="" disabled selected>Selecciona un campus</option>
+                                <option value="Aguascalientes">Aguascalientes</option>
+                                <option value="Chihuahua">Chihuahua</option>
+                                <option value="Coyoacán">Coyoacán</option>
+                                <option value="Cuernavaca">Cuernavaca</option>
+                                <option value="Cumbres">Cumbres</option>
+                                <option value="Guadalajara">Guadalajara</option>
+                                <option value="Hermosillo">Hermosillo</option>
+                                <option value="Hispano">Hispano</option>
+                                <option value="Lomas Verdes">Lomas Verdes</option>
+                                <option value="Mérida">Mérida</option>
+                                <option value="Mexicali">Mexicali</option>
+                                <option value="On Line">On Line</option>
+                                <option value="Puebla">Puebla</option>
+                                <option value="Queretaro">Queretaro</option>
+                                <option value="Saltillo">Saltillo</option>
+                                <option value="San Luis Potosí">San Luis Potosí</option>
+                                <option value="San Rafael">San Rafael</option>
+                                <option value="Texcoco">Texcoco</option>
+                                <option value="Toluca">Toluca</option>
+                                <option value="Veracruz">Veracruz</option>
+                                <option value="Villahermosa">Villahermosa</option>
+                                <option value="Zapopan">Zapopan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Fecha de entrega</label>
+                            <input type="date" id="in-date" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm transition-all">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN 1: Actividades -->
+                <div class="form-section">
+                    <div class="flex justify-between items-center border-b-2 border-uvm-red pb-2 mb-4">
+                        <h2 class="text-base font-bold text-uvm-red flex items-center gap-2">
+                            <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Evidencias de Plataforma
+                        </h2>
+                    </div>
+
+                    <div class="space-y-6">
+                        
+                        <!-- Actividad 1 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-800 mb-1">Actividad 1: "Riesgo de Desempleo"</h3>
+                            <p class="text-[11px] text-gray-500 mb-2">Aquí debes subir una captura de pantalla de tu riesgo de desempleo.</p>
+                            <div class="relative border-2 border-dashed border-red-300 bg-red-50 hover:bg-red-100 rounded-lg box-25x25 flex flex-col items-center justify-center text-center transition-colors upload-card" id="card-img-act1">
+                                <input type="file" id="in-img-act1" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageUpload(event, 'out-img-act1', 'label-img-act1')">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-uvm-red mb-2"></i>
+                                <span class="text-xs text-red-900 font-semibold px-2 text-center" id="label-img-act1">Subir captura</span>
+                            </div>
+                        </div>
+
+                        <!-- Actividad 2 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-800 mb-1">Actividad 2: "Analítica de Brechas"</h3>
+                            <p class="text-[11px] text-gray-500 mb-2">Aquí debes subir una captura de pantalla de tu analítica de brechas.</p>
+                            <div class="relative border-2 border-dashed border-gray-400 bg-gray-100 hover:bg-gray-200 rounded-lg box-25x25 flex flex-col items-center justify-center text-center transition-colors upload-card" id="card-img-act2">
+                                <input type="file" id="in-img-act2" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageUpload(event, 'out-img-act2', 'label-img-act2')">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-uvm-gray mb-2"></i>
+                                <span class="text-xs text-gray-700 font-semibold px-2 text-center" id="label-img-act2">Subir captura</span>
+                            </div>
+                        </div>
+
+                        <!-- Actividad 3 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-800 mb-1">Actividad 3: "Formulario de actualización de datos"</h3>
+                            <p class="text-[11px] text-gray-500 mb-2">Aquí debes subir la captura de pantalla de la evidencia de haber contestado el formulario.</p>
+                            <div class="relative border-2 border-dashed border-red-300 bg-red-50 hover:bg-red-100 rounded-lg box-25x25 flex flex-col items-center justify-center text-center transition-colors upload-card" id="card-img-act3">
+                                <input type="file" id="in-img-act3" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageUpload(event, 'out-img-act3', 'label-img-act3')">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-uvm-red mb-2"></i>
+                                <span class="text-xs text-red-900 font-semibold px-2 text-center" id="label-img-act3">Subir captura</span>
+                            </div>
+                        </div>
+
+                        <!-- Actividad 4 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-800 mb-1">Actividad 4: "Comparación con contemporáneos"</h3>
+                            <p class="text-[11px] text-gray-500 mb-2">Aquí debes subir una captura de pantalla de tu comparación con contemporáneos.</p>
+                            <div class="relative border-2 border-dashed border-gray-400 bg-gray-100 hover:bg-gray-200 rounded-lg box-25x25 flex flex-col items-center justify-center text-center transition-colors upload-card" id="card-img-act4">
+                                <input type="file" id="in-img-act4" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageUpload(event, 'out-img-act4', 'label-img-act4')">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-uvm-gray mb-2"></i>
+                                <span class="text-xs text-gray-700 font-semibold px-2 text-center" id="label-img-act4">Subir captura</span>
+                            </div>
+                        </div>
+
+                        <!-- Actividad 5 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-800 mb-1">Actividad 5: "Postulación a vacante"</h3>
+                            <p class="text-[11px] text-gray-500 mb-2">Aquí debes subir la captura de pantalla de haberse postulado a una vacante de tu interés.</p>
+                            <div class="relative border-2 border-dashed border-red-300 bg-red-50 hover:bg-red-100 rounded-lg box-25x25 flex flex-col items-center justify-center text-center transition-colors upload-card" id="card-img-act5">
+                                <input type="file" id="in-img-act5" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageUpload(event, 'out-img-act5', 'label-img-act5')">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-uvm-red mb-2"></i>
+                                <span class="text-xs text-red-900 font-semibold px-2 text-center" id="label-img-act5">Subir captura</span>
+                            </div>
+                        </div>
+
+                        <!-- Actividad 6 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-800 mb-1">Actividad 6: "Evidencia de actualización de datos"</h3>
+                            <p class="text-[11px] text-gray-500 mb-2">Aquí debes subir la imagen de tu evidencia de actualización de datos.</p>
+                            <div class="relative border-2 border-dashed border-gray-400 bg-gray-100 hover:bg-gray-200 rounded-lg box-25x25 flex flex-col items-center justify-center text-center transition-colors upload-card" id="card-img-act6">
+                                <input type="file" id="in-img-act6" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageUpload(event, 'out-img-act6', 'label-img-act6')">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-uvm-gray mb-2"></i>
+                                <span class="text-xs text-gray-700 font-semibold px-2 text-center" id="label-img-act6">Subir imagen</span>
+                            </div>
+                        </div>
+
+                        <!-- Actividad 7 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-800 mb-1">Actividad 7: "Evidencia de encuesta de Certificaciones"</h3>
+                            <p class="text-[11px] text-gray-500 mb-2">Aquí debes subir la imagen de tu evidencia de encuesta de Certificaciones.</p>
+                            <div class="relative border-2 border-dashed border-red-300 bg-red-50 hover:bg-red-100 rounded-lg box-25x25 flex flex-col items-center justify-center text-center transition-colors upload-card" id="card-img-act7">
+                                <input type="file" id="in-img-act7" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageUpload(event, 'out-img-act7', 'label-img-act7')">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-uvm-red mb-2"></i>
+                                <span class="text-xs text-red-900 font-semibold px-2 text-center" id="label-img-act7">Subir imagen</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Document Preview Panel -->
+        <section class="flex-1 bg-gray-200 overflow-auto p-4 md:p-8 custom-scrollbar relative">
+            
+            <div id="document-preview" class="page-a4 rounded-sm flex flex-col relative text-sm bg-white">
+                
+                <div class="z-10 flex flex-col w-full h-full flex-1">
+                    
+                    <header class="w-full bg-gradient-to-r from-uvm-red to-uvm-darkred px-8 py-5 flex justify-center items-center relative overflow-hidden shrink-0">
+                        <div class="text-center z-10 mx-4">
+                            <h1 class="text-white text-2xl font-bold uppercase tracking-widest leading-tight">Módulo de Empleabilidad</h1>
+                            <p class="text-red-100 text-xs mt-0.5 tracking-wide uppercase font-medium">Entregable Semana 3</p>
+                        </div>
+                        <div class="absolute bottom-0 left-0 w-full h-1.5 bg-uvm-gray"></div>
+                    </header>
+
+                    <div class="px-10 py-6 flex flex-col flex-1 gap-6">
+                        
+                        <section class="bg-gray-50 border-l-4 border-uvm-red rounded-r-lg p-5 shadow-sm">
+                            <h2 class="text-uvm-red font-bold uppercase text-xs tracking-wider mb-3">Datos del Alumno</h2>
+                            <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-[13px]">
+                                <div><span class="font-semibold text-gray-500">Nombre(s):</span> <span id="out-name" class="font-medium text-gray-900 ml-1"></span></div>
+                                <div><span class="font-semibold text-gray-500">Apellidos:</span> <span id="out-lastname" class="font-medium text-gray-900 ml-1"></span></div>
+                                <div><span class="font-semibold text-gray-500">Matrícula:</span> <span id="out-id" class="font-medium text-gray-900 ml-1"></span></div>
+                                <div><span class="font-semibold text-gray-500">Área:</span> <span id="out-area" class="font-medium text-gray-900 ml-1"></span></div>
+                                <div><span class="font-semibold text-gray-500">Carrera:</span> <span id="out-major" class="font-medium text-gray-900 ml-1"></span></div>
+                                <div><span class="font-semibold text-gray-500">Campus:</span> <span id="out-campus" class="font-medium text-gray-900 ml-1"></span></div>
+                                <div><span class="font-semibold text-gray-500">Fecha:</span> <span id="out-date" class="font-medium text-gray-900 ml-1"></span></div>
+                            </div>
+                        </section>
+
+                        <section class="border-t border-gray-200 pt-4 flex-1">
+                            <h2 class="text-uvm-red font-bold text-base border-b border-gray-300 pb-1 mb-6 uppercase flex items-center gap-2">
+                                Evidencias de Plataforma
+                            </h2>
+
+                            <div class="grid grid-cols-2 gap-x-6 gap-y-8 justify-items-center">
+                                
+                                <!-- Actividad 1 -->
+                                <div class="flex flex-col items-center w-full">
+                                    <h3 class="text-[11px] font-bold text-gray-700 uppercase mb-2 text-center h-6 flex items-center">Act 1. Riesgo de Desempleo</h3>
+                                    <div class="border-2 border-uvm-red bg-[#FEF2F2] rounded-lg box-25x25 flex items-center justify-center overflow-hidden relative shadow-sm">
+                                        <span class="absolute text-uvm-red font-bold opacity-30 text-xs text-center px-2">Captura 1</span>
+                                        <img id="out-img-act1" src="" class="w-full h-full object-contain z-10 hidden bg-white">
+                                    </div>
+                                </div>
+
+                                <!-- Actividad 2 -->
+                                <div class="flex flex-col items-center w-full">
+                                    <h3 class="text-[11px] font-bold text-gray-700 uppercase mb-2 text-center h-6 flex items-center">Act 2. Analítica de Brechas</h3>
+                                    <div class="border-2 border-uvm-gray bg-[#F3F4F6] rounded-lg box-25x25 flex items-center justify-center overflow-hidden relative shadow-sm">
+                                        <span class="absolute text-uvm-gray font-bold opacity-30 text-xs text-center px-2">Captura 2</span>
+                                        <img id="out-img-act2" src="" class="w-full h-full object-contain z-10 hidden bg-white">
+                                    </div>
+                                </div>
+
+                                <!-- Actividad 3 -->
+                                <div class="flex flex-col items-center w-full">
+                                    <h3 class="text-[11px] font-bold text-gray-700 uppercase mb-2 text-center h-6 flex items-center">Act 3. Actualización de Datos</h3>
+                                    <div class="border-2 border-uvm-red bg-[#FEF2F2] rounded-lg box-25x25 flex items-center justify-center overflow-hidden relative shadow-sm">
+                                        <span class="absolute text-uvm-red font-bold opacity-30 text-xs text-center px-2">Captura 3</span>
+                                        <img id="out-img-act3" src="" class="w-full h-full object-contain z-10 hidden bg-white">
+                                    </div>
+                                </div>
+
+                                <!-- Actividad 4 -->
+                                <div class="flex flex-col items-center w-full">
+                                    <h3 class="text-[11px] font-bold text-gray-700 uppercase mb-2 text-center h-6 flex items-center">Act 4. Comparación con contemporáneos</h3>
+                                    <div class="border-2 border-uvm-gray bg-[#F3F4F6] rounded-lg box-25x25 flex items-center justify-center overflow-hidden relative shadow-sm">
+                                        <span class="absolute text-uvm-gray font-bold opacity-30 text-xs text-center px-2">Captura 4</span>
+                                        <img id="out-img-act4" src="" class="w-full h-full object-contain z-10 hidden bg-white">
+                                    </div>
+                                </div>
+
+                                <!-- Actividad 5 -->
+                                <div class="flex flex-col items-center w-full">
+                                    <h3 class="text-[11px] font-bold text-gray-700 uppercase mb-2 text-center h-6 flex items-center">Act 5. Postulación a vacante</h3>
+                                    <div class="border-2 border-uvm-red bg-[#FEF2F2] rounded-lg box-25x25 flex items-center justify-center overflow-hidden relative shadow-sm">
+                                        <span class="absolute text-uvm-red font-bold opacity-30 text-xs text-center px-2">Captura 5</span>
+                                        <img id="out-img-act5" src="" class="w-full h-full object-contain z-10 hidden bg-white">
+                                    </div>
+                                </div>
+
+                                <!-- Actividad 6 -->
+                                <div class="flex flex-col items-center w-full">
+                                    <h3 class="text-[11px] font-bold text-gray-700 uppercase mb-2 text-center h-6 flex items-center">Act 6. Evidencia de actualización de datos</h3>
+                                    <div class="border-2 border-uvm-gray bg-[#F3F4F6] rounded-lg box-25x25 flex items-center justify-center overflow-hidden relative shadow-sm">
+                                        <span class="absolute text-uvm-gray font-bold opacity-30 text-xs text-center px-2">Captura 6</span>
+                                        <img id="out-img-act6" src="" class="w-full h-full object-contain z-10 hidden bg-white">
+                                    </div>
+                                </div>
+
+                                <!-- Actividad 7 -->
+                                <div class="flex flex-col items-center w-full col-span-2">
+                                    <h3 class="text-[11px] font-bold text-gray-700 uppercase mb-2 text-center h-6 flex items-center">Act 7. Evidencia de encuesta de Certificaciones</h3>
+                                    <div class="border-2 border-uvm-red bg-[#FEF2F2] rounded-lg box-25x25 flex items-center justify-center overflow-hidden relative shadow-sm">
+                                        <span class="absolute text-uvm-red font-bold opacity-30 text-xs text-center px-2">Captura 7</span>
+                                        <img id="out-img-act7" src="" class="w-full h-full object-contain z-10 hidden bg-white">
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                    </div>
+
+                    <footer class="w-full px-10 py-3 border-t border-gray-200 flex justify-between items-center text-xs text-gray-400 mt-auto">
+                        <span>Entregable Módulo de Empleabilidad</span>
+                        <span id="preview-page-number">Página 1 de 1</span>
+                    </footer>
+
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const carrerasPorArea = {
+            'Ciencias de la Salud': [
+                'Licenciatura en Biología',
+                'Licenciatura en Bioquímica',
+                'Licenciatura en Biotecnología',
+                'Licenciatura en Cirujano Dentista',
+                'Licenciatura en Cultura Física y Deporte',
+                'Licenciatura en Enfermería',
+                'Licenciatura en Fisioterapia',
+                'Licenciatura en Medicina',
+                'Licenciatura en Medicina Veterinaria y Zootecnia',
+                'Licenciatura en Nutrición',
+                'Licenciatura en Psicología',
+                'Ingeniería Química',
+                'Licenciatura en Químico Farmacéutico Biotecnólogo'
+            ],
+            'Ciencias Sociales': [
+                'Licenciatura en Comunicación y Medios Digitales',
+                'Licenciatura en Criminología',
+                'Licenciatura en Derecho',
+                'Licenciatura en Educación',
+                'Licenciatura en Lenguas Extranjeras',
+                'Licenciatura en Criminología con Enfoque en Criminalística',
+                'Licenciatura en Entretenimiento y Producción Musical',
+                'Licenciatura en Pedagogía',
+                'Licenciatura en Relaciones Internacionales',
+                'Licenciatura en Relaciones Públicas'
+            ],
+            'Diseño, Arte y Arquitectura': [
+                'Licenciatura en Arquitectura',
+                'Licenciatura en Diseño de Experiencias e Interfaces del Usuario',
+                'Licenciatura en Diseño de Interiores',
+                'Licenciatura en Diseño de la Moda e Industria del Vestido',
+                'Licenciatura en Diseño Industrial',
+                'Licenciatura en Diseño Multimedia',
+                'Licenciatura en Diseño y Comunicación Gráfica',
+                'Licenciatura en Arquitectura con Enfoque Sostenible'
+            ],
+            'Hospitalidad, Turismo y Gastronomía': [
+                'Licenciatura en Administración Turística y Hotelera',
+                'Licenciatura en Gastronomía Internacional'
+            ],
+            'Ingenierías': [
+                'Ingeniería en Bioquímica',
+                'Ingeniería en Biotecnología',
+                'Ingeniería Electrónica',
+                'Licenciatura en Física',
+                'Ingeniería Mecánica Industrial',
+                'Ingeniería Biomédica',
+                'Ingeniería Civil',
+                'Ingeniería en Animación e Interactividad',
+                'Ingeniería en Ciencia de Datos',
+                'Ingeniería en Desarrollo de Videojuegos',
+                'Ingeniería en Energía y Desarrollo Sostenible',
+                'Ingeniería en Petróleo y Gas',
+                'Ingeniería en Robótica',
+                'Ingeniería en Sistemas Computacionales',
+                'Ingeniería Industrial y de Sistemas',
+                'Ingeniería Mecatrónica',
+                'Ingeniería Mecatrónica con Enfoque Automotriz',
+                'Ingeniería en Aeronáutica',
+                'Ingeniería en Inteligencia Artificial y Ciencia de Datos'
+            ],
+            'Negocios': [
+                'Licenciatura en Actuaría',
+                'Licenciatura en Administración de Empresas',
+                'Licenciatura en Administración de Empresas del Entretenimiento',
+                'Licenciatura en Administración de Negocios Internacionales',
+                'Licenciatura en Contaduría Pública y Finanzas',
+                'Licenciatura en Economía y Finanzas',
+                'Licenciatura en Finanzas y Banca',
+                'Licenciatura en Administración Agropecuaria',
+                'Licenciatura en Comercio y Logística Internacionales',
+                'Licenciatura en Mercadotecnia',
+                'Licenciatura en Mercadotecnia Deportiva Internacional',
+                'Licenciatura en Mercadotecnia y Publicidad en Entornos Digitales'
+            ]
+        };
+
+        const sequenceOrder = [
+            'in-name',
+            'in-lastname',
+            'in-id',
+            'in-area',
+            'in-major',
+            'in-campus',
+            'in-date',
+            'in-img-act1',
+            'in-img-act2',
+            'in-img-act3',
+            'in-img-act4',
+            'in-img-act5',
+            'in-img-act6',
+            'in-img-act7'
+        ];
+
+        function isFieldFilled(fieldId) {
+            const el = document.getElementById(fieldId);
+            if (!el) return false;
+
+            if (el.type === 'file') {
+                return el.files && el.files.length > 0;
+            }
+            return el.value && el.value.trim() !== '';
+        }
+
+        function setElementDisabledState(id, disabled) {
+            const el = document.getElementById(id);
+            if (!el) return;
+
+            if (id === 'in-major') {
+                const btnMajor = document.getElementById('btn-major-select');
+                if (btnMajor) {
+                    btnMajor.disabled = disabled;
+                    if (disabled) {
+                        btnMajor.classList.add('cursor-not-allowed', 'text-gray-400');
+                        btnMajor.classList.remove('cursor-pointer', 'text-gray-800');
+                    } else {
+                        btnMajor.classList.remove('cursor-not-allowed', 'text-gray-400');
+                        btnMajor.classList.add('cursor-pointer', 'text-gray-800');
+                    }
+                }
+            } else if (el.type === 'file') {
+                const cardMap = {
+                    'in-img-act1': 'card-img-act1',
+                    'in-img-act2': 'card-img-act2',
+                    'in-img-act3': 'card-img-act3',
+                    'in-img-act4': 'card-img-act4',
+                    'in-img-act5': 'card-img-act5',
+                    'in-img-act6': 'card-img-act6',
+                    'in-img-act7': 'card-img-act7'
+                };
+                const card = document.getElementById(cardMap[id]);
+                if (card) {
+                    if (disabled) {
+                        card.classList.add('upload-card-disabled');
+                        el.disabled = true;
+                    } else {
+                        card.classList.remove('upload-card-disabled');
+                        el.disabled = false;
+                    }
+                }
+            } else {
+                el.disabled = disabled;
+            }
+        }
+
+        function updateFormSequence() {
+            let unlockNext = true;
+
+            for (let i = 0; i < sequenceOrder.length; i++) {
+                const fieldId = sequenceOrder[i];
+
+                if (i === 0) {
+                    setElementDisabledState(fieldId, false);
+                    if (!isFieldFilled(fieldId)) unlockNext = false;
+                    continue;
+                }
+
+                if (unlockNext) {
+                    setElementDisabledState(fieldId, false);
+                    if (!isFieldFilled(fieldId)) {
+                        unlockNext = false;
+                    }
+                } else {
+                    setElementDisabledState(fieldId, true);
+                }
+            }
+        }
+
+        function updateCarrerasOptions(selectedArea, selectedMajor = '') {
+            const btnMajor = document.getElementById('btn-major-select');
+            const labelMajor = document.getElementById('selected-major-label');
+            const hiddenInput = document.getElementById('in-major');
+            const optionsMenu = document.getElementById('major-options-menu');
+            const optionsList = document.getElementById('major-options-list');
+            const searchInput = document.getElementById('major-search-input');
+            const outMajor = document.getElementById('out-major');
+
+            if (!btnMajor || !labelMajor || !hiddenInput || !optionsMenu || !optionsList) return;
+
+            optionsList.innerHTML = '';
+            optionsMenu.classList.add('hidden');
+            if (searchInput) searchInput.value = '';
+
+            if (selectedArea && carrerasPorArea[selectedArea]) {
+                if (!selectedMajor) {
+                    labelMajor.textContent = 'Selecciona una carrera';
+                    labelMajor.classList.add('text-gray-400');
+                    labelMajor.classList.remove('text-gray-800');
+                    hiddenInput.value = '';
+                    if (outMajor) outMajor.textContent = '';
+                }
+
+                const renderList = (filterText = '') => {
+                    optionsList.innerHTML = '';
+                    const filtered = carrerasPorArea[selectedArea].filter(carrera => 
+                        carrera.toLowerCase().includes(filterText.toLowerCase())
+                    );
+
+                    if (filtered.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.className = 'px-3 py-2 text-xs text-gray-400 italic text-center';
+                        empty.textContent = 'No se encontraron coincidencias';
+                        optionsList.appendChild(empty);
+                        return;
+                    }
+
+                    filtered.forEach(carrera => {
+                        const item = document.createElement('div');
+                        const isSelected = carrera === selectedMajor;
+
+                        item.className = `px-3 py-2 rounded-md cursor-pointer transition-colors text-xs flex justify-between items-center ${
+                            isSelected 
+                                ? 'bg-uvm-red text-white font-medium' 
+                                : 'text-gray-700 hover:bg-red-50 hover:text-uvm-red'
+                        }`;
+                        item.textContent = carrera;
+
+                        item.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            hiddenInput.value = carrera;
+                            labelMajor.textContent = carrera;
+                            labelMajor.classList.remove('text-gray-400');
+                            labelMajor.classList.add('text-gray-800');
+                            if (outMajor) outMajor.textContent = carrera;
+
+                            optionsMenu.classList.add('hidden');
+                            updateCarrerasOptions(selectedArea, carrera);
+                            updateFormSequence();
+                        });
+
+                        optionsList.appendChild(item);
+                    });
+                };
+
+                renderList();
+
+                if (searchInput) {
+                    searchInput.oninput = (e) => {
+                        e.stopPropagation();
+                        renderList(e.target.value);
+                    };
+                    searchInput.onclick = (e) => e.stopPropagation();
+                }
+
+                if (selectedMajor) {
+                    hiddenInput.value = selectedMajor;
+                    labelMajor.textContent = selectedMajor;
+                    labelMajor.classList.remove('text-gray-400');
+                    labelMajor.classList.add('text-gray-800');
+                    if (outMajor) outMajor.textContent = selectedMajor;
+                }
+
+            } else {
+                labelMajor.textContent = 'Primero selecciona un área';
+                labelMajor.classList.add('text-gray-400');
+                hiddenInput.value = '';
+                if (outMajor) outMajor.textContent = '';
+            }
+        }
+
+        window.handleImageUpload = function(event, outputImgId, labelId) {
+            const file = event.target.files[0];
+            const outputImg = document.getElementById(outputImgId);
+            const labelEl = document.getElementById(labelId);
+            
+            if (file && outputImg && labelEl) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    outputImg.src = e.target.result;
+                    outputImg.classList.remove('hidden');
+                    labelEl.textContent = file.name;
+                    updateFormSequence();
+                }
+                reader.readAsDataURL(file);
+            }
+        };
+
+        function createBase64Placeholder(text, bgColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 400;
+            canvas.height = 400; // formato cuadrado (1:1)
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            const lines = text.split(' - ');
+            if(lines.length > 1){
+                ctx.fillText(lines[0], canvas.width / 2, canvas.height / 2 - 15);
+                ctx.fillText(lines[1], canvas.width / 2, canvas.height / 2 + 15);
+            } else {
+                ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+            }
+            
+            return canvas.toDataURL('image/jpeg', 0.9);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            } catch (error) {
+                console.warn("Cargando iconos...", error);
+            }
+
+            const btnMajor = document.getElementById('btn-major-select');
+            const optionsMenu = document.getElementById('major-options-menu');
+
+            if (btnMajor && optionsMenu) {
+                btnMajor.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (!btnMajor.disabled) {
+                        optionsMenu.classList.toggle('hidden');
+                    }
+                });
+
+                document.addEventListener('click', (e) => {
+                    const container = document.getElementById('carrera-dropdown-container');
+                    if (container && !container.contains(e.target)) {
+                        optionsMenu.classList.add('hidden');
+                    }
+                });
+            }
+
+            const inputs = document.querySelectorAll('input[type="text"], input[type="date"], select');
+            
+            const updateOutput = (element) => {
+                const outId = element.id.replace('in-', 'out-');
+                const outEl = document.getElementById(outId);
+                if(outEl) {
+                    outEl.textContent = element.value;
+                }
+            }
+
+            const inArea = document.getElementById('in-area');
+            if (inArea) {
+                inArea.addEventListener('change', (e) => {
+                    updateCarrerasOptions(e.target.value);
+                    updateOutput(e.target);
+                    updateFormSequence();
+                });
+            }
+
+            inputs.forEach(input => {
+                input.addEventListener('input', (e) => {
+                    updateOutput(e.target);
+                    updateFormSequence();
+                });
+                input.addEventListener('change', (e) => {
+                    updateOutput(e.target);
+                    updateFormSequence();
+                });
+            });
+
+            updateFormSequence();
+
+            // Ejemplo
+            const exampleData = {
+                'in-name': 'Ana Laura',
+                'in-lastname': 'Torres Valle',
+                'in-id': '38492011',
+                'in-area': 'Salud',
+                'in-major': 'Licenciatura en Nutrición',
+                'in-campus': 'On Line',
+                'in-date': '2026-08-25'
+            };
+
+            const btnExample = document.getElementById('btn-example');
+            btnExample.addEventListener('click', () => {
+                updateCarrerasOptions(exampleData['in-area'], exampleData['in-major']);
+
+                for (const [id, value] of Object.entries(exampleData)) {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.value = value;
+                        updateOutput(el); 
+                    }
+                }
+
+                const imgsToMock = [
+                    { id: 'out-img-act1', label: 'label-img-act1', text: 'Riesgo Desempleo - SIMULADO', color: '#C8102E' },
+                    { id: 'out-img-act2', label: 'label-img-act2', text: 'Analítica Brechas - SIMULADO', color: '#4B5563' },
+                    { id: 'out-img-act3', label: 'label-img-act3', text: 'Formulario Datos - SIMULADO', color: '#C8102E' },
+                    { id: 'out-img-act4', label: 'label-img-act4', text: 'Comparación Contemporáneos - SIMULADO', color: '#4B5563' },
+                    { id: 'out-img-act5', label: 'label-img-act5', text: 'Postulación Vacante - SIMULADO', color: '#9A0A22' },
+                    { id: 'out-img-act6', label: 'label-img-act6', text: 'Actualización Datos - SIMULADO', color: '#374151' },
+                    { id: 'out-img-act7', label: 'label-img-act7', text: 'Encuesta Certificaciones - SIMULADO', color: '#C8102E' }
+                ];
+
+                imgsToMock.forEach(item => {
+                    const img = document.getElementById(item.id);
+                    const label = document.getElementById(item.label);
+                    if (img && label) {
+                        img.src = createBase64Placeholder(item.text, item.color);
+                        img.classList.remove('hidden');
+                        label.textContent = 'ejemplo_captura.png';
+                    }
+                });
+
+                sequenceOrder.forEach(id => setElementDisabledState(id, false));
+            });
+
+            // Limpiar Datos
+            const btnClear = document.getElementById('btn-clear');
+            btnClear.addEventListener('click', () => {
+                inputs.forEach(input => {
+                    input.value = '';
+                    updateOutput(input);
+                });
+                updateCarrerasOptions('');
+
+                const fileInputs = ['in-img-act1', 'in-img-act2', 'in-img-act3', 'in-img-act4', 'in-img-act5', 'in-img-act6', 'in-img-act7'];
+                fileInputs.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+
+                const imgs = ['out-img-act1', 'out-img-act2', 'out-img-act3', 'out-img-act4', 'out-img-act5', 'out-img-act6', 'out-img-act7'];
+                imgs.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.src = '';
+                        el.classList.add('hidden');
+                    }
+                });
+
+                document.getElementById('label-img-act1').textContent = 'Subir captura';
+                document.getElementById('label-img-act2').textContent = 'Subir captura';
+                document.getElementById('label-img-act3').textContent = 'Subir captura';
+                document.getElementById('label-img-act4').textContent = 'Subir captura';
+                document.getElementById('label-img-act5').textContent = 'Subir captura';
+                document.getElementById('label-img-act6').textContent = 'Subir imagen';
+                document.getElementById('label-img-act7').textContent = 'Subir imagen';
+
+                updateFormSequence();
+            });
+
+            // Descargar PDF (A4 Vertical)
+            const btnDownload = document.getElementById('btn-download');
+            btnDownload.addEventListener('click', async () => {
+                const element = document.getElementById('document-preview');
+                const scrollContainer = element.parentElement;
+                
+                const originalScrollTop = scrollContainer.scrollTop;
+                const originalScrollLeft = scrollContainer.scrollLeft;
+                scrollContainer.scrollTop = 0;
+                scrollContainer.scrollLeft = 0;
+
+                const studentName = document.getElementById('in-name').value || 'Alumno';
+                const lastName = document.getElementById('in-lastname').value || '';
+                const filename = `Empleabilidad_Semana3_${studentName}_${lastName}.pdf`.replace(/\s+/g, '_');
+
+                const opt = {
+                    margin:       [5, 5, 5, 5],
+                    filename:     filename,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { scale: 2, useCORS: true, scrollY: 0, scrollX: 0 },
+                    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+                const originalBtnHtml = btnDownload.innerHTML;
+                btnDownload.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Generando...</span>';
+                btnDownload.disabled = true;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+
+                element.classList.add('pdf-export-mode');
+                
+                try {
+                    await new Promise(resolve => setTimeout(resolve, 200)); 
+                    
+                    await html2pdf().set(opt).from(element).save();
+
+                } catch (err) {
+                    console.error("Error al generar PDF:", err);
+                    alert("Ocurrió un error al generar el PDF. Verifica la consola.");
+                } finally {
+                    element.classList.remove('pdf-export-mode');
+                    scrollContainer.scrollTop = originalScrollTop;
+                    scrollContainer.scrollLeft = originalScrollLeft;
+                    
+                    btnDownload.innerHTML = originalBtnHtml;
+                    btnDownload.disabled = false;
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
